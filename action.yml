@@ -1,0 +1,48 @@
+name: 12happy Maintenance Window
+description: Silence 12happy alerts while you deploy. Opens a maintenance window when the job starts and ends it when the job ends.
+author: 12happy
+branding:
+  icon: bell-off
+  color: orange
+
+inputs:
+  api-key:
+    description: A 12happy API key with the monitors:write scope. Keep it in a secret.
+    required: true
+  monitors:
+    description: '"all", or monitor IDs (UUIDs) separated by commas, spaces or new lines.'
+    required: false
+    default: all
+  duration:
+    description: Minutes, 1 to 10080. The safety cap if the runner dies before the window can be ended, not the expected length.
+    required: false
+    default: '30'
+  title:
+    description: Shown on the window. Default is "Deploy <repository>@<short sha>".
+    required: false
+  suppress:
+    description: '"alerts" keeps checking and silences alerts. "checks" stops probing too.'
+    required: false
+    default: alerts
+  organization:
+    description: '"me" is the key''s own organization. A reseller passes a customer''s organization UUID.'
+    required: false
+    default: me
+  api-url:
+    description: The 12happy API. https only.
+    required: false
+    default: https://be.12hpy.com/v1
+  fail-on-error:
+    description: 'Fail the step when the window cannot be opened (for example on the Free plan). Default: warn and carry on.'
+    required: false
+    default: 'false'
+
+outputs:
+  window-id:
+    description: The ID of the maintenance window. Empty when none was opened.
+
+runs:
+  using: node24
+  main: main.js
+  post: post.js
+  post-if: always()
