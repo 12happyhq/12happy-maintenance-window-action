@@ -17,7 +17,7 @@ async function post() {
     if (!key) throw new Error('api-key is empty');
     const base = apiBase(input('api-url', 'https://be.12hpy.com/v1'));
 
-    const r = await request(base, key, 'POST', `/maintenance-windows/${id}/end`);
+    const r = await request(base, key, 'POST', `/maintenance-windows/${id}/end`, undefined, { idempotent: true });
     if (r.status < 200 || r.status > 299) throw new Error(problem(r, key));
     console.log(`Maintenance window ${id} ended.`);
   } catch (e) {

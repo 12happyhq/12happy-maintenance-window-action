@@ -16,6 +16,8 @@ Maintenance windows are on the **Pro and Agency** plans.
 - run: ./deploy.sh
 ```
 
+Never pass the key to a workflow that runs fork code (`pull_request` from forks, `pull_request_target`).
+
 ## When the window ends
 
 The window ends **when the job ends**, after every other step. Smoke tests that

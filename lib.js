@@ -27,14 +27,20 @@ function apiBase(raw) {
   return raw.replace(/\/+$/, '');
 }
 
+// Errors that mean the request never reached the server: nothing was created, so a retry is safe.
+const NEVER_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * One API call. Retries once on a 429 (Retry-After, at most 10 s), a 5xx or a
- * network error. Never follows a redirect, so the key cannot reach another
+ * network error, but only when `idempotent`. A call that creates something is
+ * retried only when the server certainly did not see it (a 429, or a connection
+ * refused or an unresolvable name): after a timeout or a 5xx the window may
+ * exist, and a second one would orphan it. Never follows a redirect, so the key cannot reach another
  * host. Answers { status, json } and never throws; status 0 is "no answer".
  */
-async function request(base, key, method, path, body) {
+async function request(base, key, method, path, body, { idempotent = false } = {}) {
   for (let attempt = 0; ; attempt++) {
     let res;
     let json = null;
@@ -42,7 +48,7 @@ async function request(base, key, method, path, body) {
       res = await fetch(base + path, {
         method,
         redirect: 'error',
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(Number(process.env.MAINTENANCE_WINDOW_TIMEOUT_MS) || 15000), // the variable is for the tests
         headers: {
           Authorization: `Bearer ${key}`,
           Accept: 'application/json',
@@ -53,11 +59,12 @@ async function request(base, key, method, path, body) {
       });
       json = await res.json().catch(() => null);
     } catch (e) {
-      if (attempt) return { status: 0, json: null, net: e?.cause?.code ?? e?.name ?? 'error' };
+      const net = e?.cause?.code ?? e?.name ?? 'error';
+      if (attempt || !(idempotent || NEVER_SENT.has(net))) return { status: 0, json: null, net };
       await sleep(1000);
       continue;
     }
-    if (!attempt && (res.status === 429 || res.status >= 500)) {
+    if (!attempt && (res.status === 429 || (idempotent && res.status >= 500))) {
       const wait = res.status === 429 ? Number(res.headers.get('retry-after')) : 1;
       await sleep(Math.min(Math.max(Number.isFinite(wait) ? wait : 1, 0), 10) * 1000);
       continue;

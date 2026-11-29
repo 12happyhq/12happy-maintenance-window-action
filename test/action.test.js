@@ -33,6 +33,7 @@ beforeEach(async () => {
     req.on('end', () => {
       seen.push({ method: req.method, url: req.url, headers: req.headers, body: raw ? JSON.parse(raw) : null });
       const a = answer(seen.length, req);
+      if (a.hang) return; // never answers: the client times out
       res.writeHead(a.status, { 'Content-Type': 'application/json', ...a.headers });
       res.end(JSON.stringify(a.body));
     });
@@ -42,6 +43,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  server.closeAllConnections();
   await new Promise((r) => server.close(r));
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -211,13 +213,24 @@ test('a 429 is retried once, after Retry-After, and then succeeds', async () => 
   assert.equal(r.state, `window_id=${WID}\n`);
 });
 
-test('a 500 is retried once, then warns', async () => {
+test('a 500 on opening is not retried: the window may exist, a second would orphan it', async () => {
   answer = () => json(500, { title: 'Server error', note: BODY_MARKER });
   const r = await main();
 
   assert.equal(r.code, 0);
-  assert.equal(seen.length, 2);
+  assert.equal(seen.length, 1);
   assert.match(r.out, /::warning::Maintenance window not opened: HTTP 500: Server error/);
+  assert.equal(r.state, '');
+  clean(r.out);
+});
+
+test('a request that times out is sent once, then warns', async () => {
+  answer = () => ({ hang: true });
+  const r = await main({}, { MAINTENANCE_WINDOW_TIMEOUT_MS: '300' });
+
+  assert.equal(r.code, 0);
+  assert.equal(seen.length, 1);
+  assert.match(r.out, /::warning::Maintenance window not opened: could not reach the 12happy API \(TimeoutError\)/);
   assert.equal(r.state, '');
   clean(r.out);
 });
@@ -292,6 +305,15 @@ test('post on a window that already ended is a success', async () => {
   const r = await post();
 
   assert.equal(r.code, 0);
+  assert.ok(!r.out.includes('::warning::'));
+});
+
+test('post retries a 500 once, since ending twice is harmless', async () => {
+  answer = (n) => (n === 1 ? json(500, { title: 'Server error' }) : json(200, { data: { id: WID } }));
+  const r = await post();
+
+  assert.equal(seen.length, 2);
+  assert.match(r.out, /ended\./);
   assert.ok(!r.out.includes('::warning::'));
 });
 
