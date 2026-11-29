@@ -8,7 +8,7 @@ monitors in the window while you restart things.
 Maintenance windows are on the **Pro and Agency** plans.
 
 ```yaml
-- uses: 12happyhq/maintenance-window-action@v1
+- uses: 12happyhq/12happy-maintenance-window-action@v1
   with:
     api-key: ${{ secrets.HAPPY_API_KEY }}
     monitors: "3f6c0c1e-7a4b-4d51-9b0e-1c2d3e4f5a6b, 9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d"   # or leave out for all
