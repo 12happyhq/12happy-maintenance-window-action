@@ -1,0 +1,43 @@
+name: e2e
+
+# By hand only. Runs the action against a real Pro test organization.
+# Needs the secret HAPPY_TEST_KEY (a key with monitors:read and monitors:write)
+# and the repository variables HAPPY_E2E_UP_URL (a monitor that is up) and
+# HAPPY_E2E_DOWN_MONITOR (the id of a monitor that is deliberately down).
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      # 1. A healthy monitor passes.
+      - uses: ./
+        with:
+          mode: check
+          api-key: ${{ secrets.HAPPY_TEST_KEY }}
+          url: ${{ vars.HAPPY_E2E_UP_URL }}
+
+      # 2. A monitor that is down fails the step with the reason, and says so in its outputs.
+      - id: down
+        uses: ./
+        continue-on-error: true
+        with:
+          mode: check
+          api-key: ${{ secrets.HAPPY_TEST_KEY }}
+          monitor: ${{ vars.HAPPY_E2E_DOWN_MONITOR }}
+      - run: test "${{ steps.down.outcome }}" = failure && test "${{ steps.down.outputs.status }}" = down
+
+      # 3. A window opens now and ends with the job. To see it end early, cancel
+      #    this run while this step is waiting and look at the window's duration.
+      - id: window
+        uses: ./
+        with:
+          api-key: ${{ secrets.HAPPY_TEST_KEY }}
+          duration: 10
+          title: e2e ${{ github.run_id }}
+      - run: test -n "${{ steps.window.outputs.window-id }}" && sleep 20
