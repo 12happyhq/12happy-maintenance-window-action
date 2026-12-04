@@ -1,6 +1,10 @@
 'use strict';
 
-// Shared by main.js (open the window) and post.js (end it). No dependencies.
+// Shared by main.js (open the window), post.js (end it) and check.js. No dependencies.
+
+// Sent as the User-Agent, which is how 12happy counts organizations that use the action.
+// Kept in step with the release and the README (a test fails if they differ).
+const VERSION = '1.1.0';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -38,7 +42,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * retried only when the server certainly did not see it (a 429, or a connection
  * refused or an unresolvable name): after a timeout or a 5xx the window may
  * exist, and a second one would orphan it. Never follows a redirect, so the key cannot reach another
- * host. Answers { status, json } and never throws; status 0 is "no answer".
+ * host. Answers { status, json, date } (date is the server's clock) and never throws; status 0 is "no answer".
  */
 async function request(base, key, method, path, body, { idempotent = false } = {}) {
   for (let attempt = 0; ; attempt++) {
@@ -52,7 +56,7 @@ async function request(base, key, method, path, body, { idempotent = false } = {
         headers: {
           Authorization: `Bearer ${key}`,
           Accept: 'application/json',
-          'User-Agent': '12happy-maintenance-window-action',
+          'User-Agent': `12happy-action/${VERSION}`,
           ...(body ? { 'Content-Type': 'application/json' } : {}),
         },
         body: body ? JSON.stringify(body) : undefined,
@@ -69,7 +73,7 @@ async function request(base, key, method, path, body, { idempotent = false } = {
       await sleep(Math.min(Math.max(Number.isFinite(wait) ? wait : 1, 0), 10) * 1000);
       continue;
     }
-    return { status: res.status, json };
+    return { status: res.status, json, date: res.headers.get('date') };
   }
 }
 
@@ -88,4 +92,4 @@ function problem(r, key) {
   return `HTTP ${r.status}${say.length ? ': ' + say.join('; ') : ''}`;
 }
 
-module.exports = { UUID, input, clip, annotate, apiBase, request, problem };
+module.exports = { VERSION, UUID, input, clip, annotate, apiBase, request, problem, sleep };

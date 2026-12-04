@@ -1,6 +1,7 @@
 'use strict';
 
-// Opens the maintenance window. post.js ends it when the job ends.
+// mode maintenance (the default): opens the maintenance window; post.js ends it when the job ends.
+// mode check: one check of a monitor, see check.js.
 
 const key = (process.env['INPUT_API-KEY'] ?? '').trim();
 if (key) console.log('::add-mask::' + key);
@@ -70,4 +71,10 @@ async function main() {
   console.log(`Maintenance window ${id} is open for up to ${o.duration} min. It ends when this job ends.`);
 }
 
-main();
+const mode = input('mode', 'maintenance').toLowerCase();
+if (mode === 'check') require('./check').run(key);
+else if (mode === 'maintenance') main();
+else {
+  annotate('error', 'mode must be maintenance or check');
+  process.exitCode = 1;
+}

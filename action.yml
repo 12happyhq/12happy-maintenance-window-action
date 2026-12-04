@@ -1,5 +1,5 @@
 name: 12happy Maintenance Window
-description: Silence 12happy alerts while you deploy. Opens a maintenance window when the job starts and ends it when the job ends.
+description: Silence 12happy alerts while you deploy (mode maintenance), or check a monitor right after the deploy and fail the job if it is down (mode check).
 author: 12happy
 branding:
   icon: bell-off
@@ -7,23 +7,37 @@ branding:
 
 inputs:
   api-key:
-    description: A 12happy API key with the monitors:write scope. Keep it in a secret.
+    description: A 12happy API key. Maintenance needs the monitors:write scope; check needs monitors:write and monitors:read. Keep it in a secret.
     required: true
+  mode:
+    description: '"maintenance" (the default) opens a maintenance window and ends it when the job ends. "check" runs one check of a monitor and fails the step if it is down.'
+    required: false
+    default: maintenance
   monitors:
-    description: '"all", or monitor IDs (UUIDs) separated by commas, spaces or new lines.'
+    description: 'maintenance: "all", or monitor IDs (UUIDs) separated by commas, spaces or new lines.'
     required: false
     default: all
   duration:
-    description: Minutes, 1 to 10080. The safety cap if the runner dies before the window can be ended, not the expected length.
+    description: 'maintenance: minutes, 1 to 10080. The safety cap if the runner dies before the window can be ended, not the expected length.'
     required: false
     default: '30'
   title:
-    description: Shown on the window. Default is "Deploy <repository>@<short sha>".
+    description: 'maintenance: shown on the window. Default is "Deploy <repository>@<short sha>".'
     required: false
   suppress:
-    description: '"alerts" keeps checking and silences alerts. "checks" stops probing too.'
+    description: 'maintenance: "alerts" keeps checking and silences alerts. "checks" stops probing too.'
     required: false
     default: alerts
+  monitor:
+    description: 'check: the ID (UUID) of the monitor to check. Give this or url.'
+    required: false
+  url:
+    description: 'check: the address of one of your monitors, such as https://example.com/. It must match exactly one monitor. Give this or monitor.'
+    required: false
+  timeout:
+    description: 'check: seconds to wait for the answer, 10 to 300.'
+    required: false
+    default: '60'
   organization:
     description: '"me" is the key''s own organization. A reseller passes a customer''s organization UUID.'
     required: false
@@ -33,13 +47,21 @@ inputs:
     required: false
     default: https://be.12hpy.com/v1
   fail-on-error:
-    description: 'Fail the step when the window cannot be opened (for example on the Free plan). Default: warn and carry on.'
+    description: 'maintenance: fail the step when the window cannot be opened (for example on the Free plan). Default: warn and carry on. Check mode always fails the step.'
     required: false
     default: 'false'
 
 outputs:
   window-id:
-    description: The ID of the maintenance window. Empty when none was opened.
+    description: 'maintenance: the ID of the maintenance window. Empty when none was opened.'
+  status:
+    description: 'check: up or down.'
+  region:
+    description: 'check: the location of the result that decided it.'
+  response-time-ms:
+    description: 'check: that result''s response time in milliseconds.'
+  checked-at:
+    description: 'check: when that result was taken (UTC, ISO 8601).'
 
 runs:
   using: node24
