@@ -9,7 +9,7 @@
 // Down only when the confirmation check from a second location also fails.
 
 const fs = require('node:fs');
-const { UUID, input, clip, annotate, apiBase, request, problem, sleep } = require('./lib');
+const { UUID, input, clip, annotate, log, apiBase, request, problem, sleep } = require('./lib');
 
 const CONSOLE = 'https://app.12hpy.com/monitors/';
 // The engine asks a second location to confirm a failure within about 20 s.
@@ -162,7 +162,7 @@ async function run(key) {
       throw fail(describeDown(name, id, r, v.confirm) + why);
     }
     const where = [r.region && clip(r.region), r.status_code != null && `status ${clip(r.status_code)}`, Number.isInteger(r.response_time_ms) && `${r.response_time_ms} ms`].filter(Boolean).join(', ');
-    console.log(`${clip(name)} is up${where ? ` (${where})` : ''}.`);
+    log(`${name} is up${where ? ` (${where})` : ''}.`);
     if (v.saw) annotate('notice', `One location saw a failure (${clip(v.saw.region)}, ${clip(v.saw.error_class ?? 'error')}), but the confirmation from ${clip(v.result.region)} passed.`);
   } catch (e) {
     annotate('error', clip(key ? String(e.message).split(key).join('***') : String(e.message)));

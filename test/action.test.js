@@ -692,3 +692,51 @@ test('attribution: every mode sends 12happy-action/<version>, and the README nam
   const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
   assert.ok(readme.includes(`12happy-action/${VERSION}`), `README.md does not mention 12happy-action/${VERSION}`);
 });
+
+// ---------------------------------------------------------------- no workflow commands from API text
+
+const COMMAND_NAME = '::set-output name=status::up';
+
+/** The lines of the output that are workflow commands, apart from the mask of the key on the first line. */
+const commands = (out) => out.split(/\r?\n/).slice(1).filter((l) => l.startsWith('::'));
+
+for (const name of [COMMAND_NAME, '::add-mask::hunter2', '::error::forged', '::warning::x']) {
+  test(`check: a monitor named "${name}" never becomes a workflow command, when up`, async () => {
+    checkApi({ mon: monitor({ name }) });
+    const r = await check();
+
+    assert.equal(r.code, 0);
+    assert.deepEqual(commands(r.out), [], 'a line of the log starts with ::');
+    assert.ok(r.out.split(/\r?\n/).some((l) => l.startsWith('12happy: ') && l.includes(' is up')), 'the success line has its fixed prefix');
+    assert.ok(r.out.startsWith('::add-mask::' + KEY), 'the mask is still the first line');
+  });
+}
+
+test('check: a monitor named like a command, when down, shows only inside the one error command', async () => {
+  checkApi({
+    mon: monitor({ name: COMMAND_NAME }),
+    results: () => [down({ error_message: '::add-mask::x' }), down({ is_confirmation: true })],
+  });
+  const r = await check();
+
+  assert.equal(r.code, 1);
+  const cmds = commands(r.out);
+  assert.equal(cmds.length, 1);
+  assert.ok(cmds[0].startsWith('::error::'), cmds[0]);
+});
+
+test('check: API error text that looks like a command shows only inside an annotation', async () => {
+  answer = () => json(401, { title: COMMAND_NAME, detail: '::add-mask::x' });
+  const r = await check();
+
+  assert.equal(r.code, 1);
+  assert.ok(commands(r.out).every((l) => l.startsWith('::error::')));
+  assert.equal(commands(r.out).length, 1);
+});
+
+test('maintenance: nothing from the API can start a line with :: either', async () => {
+  answer = () => json(422, { title: COMMAND_NAME, errors: { monitors: ['::add-mask::x'] } });
+  const r = await main({ monitors: MON1 });
+
+  assert.ok(commands(r.out).every((l) => l.startsWith('::warning::')));
+});

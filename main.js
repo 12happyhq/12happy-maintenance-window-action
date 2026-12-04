@@ -7,7 +7,7 @@ const key = (process.env['INPUT_API-KEY'] ?? '').trim();
 if (key) console.log('::add-mask::' + key);
 
 const fs = require('node:fs');
-const { UUID, input, clip, annotate, apiBase, request, problem } = require('./lib');
+const { UUID, input, clip, annotate, log, apiBase, request, problem } = require('./lib');
 
 const FREE = 'Your Free plan does not include maintenance windows. Alerts are not silenced for this deploy. Upgrade to Pro to use this action.';
 
@@ -68,7 +68,7 @@ async function main() {
 
   if (process.env.GITHUB_STATE) fs.appendFileSync(process.env.GITHUB_STATE, `window_id=${id}\n`);
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `window-id=${id}\n`);
-  console.log(`Maintenance window ${id} is open for up to ${o.duration} min. It ends when this job ends.`);
+  log(`Maintenance window ${id} is open for up to ${o.duration} min. It ends when this job ends.`);
 }
 
 const mode = input('mode', 'maintenance').toLowerCase();

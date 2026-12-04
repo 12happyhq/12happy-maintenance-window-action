@@ -14,6 +14,13 @@ const input = (name, fallback = '') => (process.env['INPUT_' + name.toUpperCase(
 /** One line, no control characters, at most 200 characters. */
 const clip = (s) => String(s).replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, 200);
 
+/**
+ * A plain log line. It always starts with a fixed prefix, so a line can never start with "::":
+ * a monitor name or an API text such as "::set-output name=status::up" must not become a
+ * workflow command in the customer's log. Only annotate() and the add-mask line write commands.
+ */
+const log = (msg) => console.log(`12happy: ${clip(msg)}`);
+
 /** A workflow command: ::warning::text. The data part is escaped as the runner expects. */
 const annotate = (level, msg) =>
   console.log(`::${level}::${String(msg).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`);
@@ -92,4 +99,4 @@ function problem(r, key) {
   return `HTTP ${r.status}${say.length ? ': ' + say.join('; ') : ''}`;
 }
 
-module.exports = { VERSION, UUID, input, clip, annotate, apiBase, request, problem, sleep };
+module.exports = { VERSION, UUID, input, clip, annotate, log, apiBase, request, problem, sleep };
