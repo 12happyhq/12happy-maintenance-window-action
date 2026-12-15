@@ -1,5 +1,7 @@
 # 12happy Maintenance Window
 
+<a href="https://www.producthunt.com/posts/12happy?utm_source=badge-featured&utm_medium=badge&ref=github-readme" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1359880&theme=light" alt="12happy - Featured on Product Hunt" width="250" height="54" /></a>
+
 Two things for a deploy job, with [12happy](https://12hpy.com):
 
 - **Maintenance** (the default): silence 12happy alerts while you deploy. The action
