@@ -12,6 +12,8 @@ Two things for a deploy job, with [12happy](https://12hpy.com):
 
 Maintenance windows are on the **Pro and Agency** plans. A check works on every plan.
 
+A window also covers [visual monitors](https://www.12hpy.com/visual-monitoring) (Pro and Agency). A visual monitor takes screenshots of a page on a schedule, compares them with a reference screenshot, and alerts you when the page is blank or changed more than the limit you set. It sends no alert during the window; if the page still looks different afterwards, the alert goes out after the window ends.
+
 ## Check a monitor after the deploy
 
 ```yaml
