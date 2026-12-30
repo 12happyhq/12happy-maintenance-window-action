@@ -125,7 +125,7 @@ which a check needs: it looks monitors up and reads the result. Maintenance alon
 needs `monitors:write`. The key acts with the role of the person who made it, so an
 owner, admin or editor must create it (a viewer's key is refused).
 
-On the Free plan the single API key is shared with the 12happy MCP server. A second
+On the [Free plan](https://www.12hpy.com/free-uptime-monitoring) the single API key is shared with the 12happy MCP server. A second
 key for this action is a reason to move to Pro.
 
 Never use the key in a workflow that runs code from forks (`pull_request` from forks,
